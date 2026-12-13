@@ -9,6 +9,8 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {runPromptWithFallback} from '@/ai/model-fallback';
+import {decodeHtmlEntities} from '@/lib/utils';
 import {z} from 'genkit';
 
 const SummarizeEnvironmentalImpactInputSchema = z.object({
@@ -34,7 +36,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeEnvironmentalImpactPrompt',
   input: {schema: SummarizeEnvironmentalImpactInputSchema},
   output: {schema: SummarizeEnvironmentalImpactOutputSchema},
-  prompt: `Você é um especialista em comunicação de sustentabilidade. Sua tarefa é criar um resumo curto, claro e impactante sobre o impacto ambiental de um produto, usando os dados fornecidos. A resposta deve ser em português.
+  prompt: `Você é um especialista em comunicação de sustentabilidade. Sua tarefa é criar um resumo curto, claro e impactante sobre o impacto ambiental de um produto, usando os dados fornecidos. Escreva em português padrão com acentuação correta (ex.: produção, água, vídeo, ecológico), em texto puro UTF-8, sem usar entidades ou códigos HTML.
 
 O resumo deve ter no máximo 2 frases.
 
@@ -42,10 +44,10 @@ Dados do Produto:
 - Nome: {{{productName}}}
 - Pegada de Carbono: {{carbonFootprint}} kg CO₂eq
 - Pegada Hídrica: {{waterFootprint}} litros
-- Categoria de Sustentabilidade: {{sustainabilityCategory}}
+- Categoria de Sustentabilidade: {{{sustainabilityCategory}}}
 
 Exemplo de Saída:
-"A produção de um(a) {{{productName}}} tem um impacto classificado como '{{sustainabilityCategory}}'. Envolve uma pegada de carbono de {{carbonFootprint}} kg CO₂eq e um consumo de {{waterFootprint}} litros de água."
+"A produção de um(a) {{{productName}}} tem um impacto classificado como '{{{sustainabilityCategory}}}'. Envolve uma pegada de carbono de {{carbonFootprint}} kg CO₂eq e um consumo de {{waterFootprint}} litros de água."
 
 Crie um resumo similar para o produto fornecido.
   `,
@@ -58,7 +60,9 @@ const summarizeEnvironmentalImpactFlow = ai.defineFlow(
     outputSchema: SummarizeEnvironmentalImpactOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const result = await runPromptWithFallback(prompt, input);
+    return {
+      summary: decodeHtmlEntities(result.summary),
+    };
   }
 );

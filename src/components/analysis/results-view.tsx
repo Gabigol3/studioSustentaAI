@@ -5,7 +5,7 @@ import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Separator } from "../ui/separator";
 import { ScoreCircle } from "./score-circle";
-import { formatNumber } from "@/lib/utils";
+import { decodeHtmlEntities, formatNumber } from "@/lib/utils";
 import { Droplets, Footprints, RotateCcw, Zap, Globe, Mountain } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "../ui/badge";
@@ -31,6 +31,9 @@ export function ResultsView({ result, onReset }: ResultsViewProps) {
   };
 
   const category = scoreCategory(result.totalScore);
+  const productName = decodeHtmlEntities(result.productName);
+  const summary = result.summary ? decodeHtmlEntities(result.summary) : undefined;
+  const detailedDescription = decodeHtmlEntities(result.environmentalImpactDescription);
 
   return (
     <div className="space-y-12">
@@ -38,7 +41,7 @@ export function ResultsView({ result, onReset }: ResultsViewProps) {
         <div className="grid md:grid-cols-5">
             <div className="md:col-span-2 relative min-h-[250px] md:min-h-0">
                 {result.image ? (
-                    <Image src={result.image} alt={result.productName} fill className="object-cover" />
+                    <Image src={result.image} alt={productName} fill className="object-cover" />
                 ) : (
                   <div className="w-full h-full bg-secondary flex items-center justify-center">
                     <span className="text-muted-foreground">Imagem não disponível</span>
@@ -49,8 +52,8 @@ export function ResultsView({ result, onReset }: ResultsViewProps) {
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                         <div>
-                            <CardTitle className="text-3xl font-headline">{result.productName}</CardTitle>
-                            <CardDescription className="mt-1">{result.summary}</CardDescription>
+                            <CardTitle className="text-3xl font-headline">{productName}</CardTitle>
+                            {summary && <CardDescription className="mt-1">{summary}</CardDescription>}
                         </div>
                         <Badge className={`${category.color} text-sm`}>{category.label}</Badge>
                     </div>
@@ -82,8 +85,8 @@ export function ResultsView({ result, onReset }: ResultsViewProps) {
                     <Accordion type="single" collapsible className="w-full">
                         <AccordionItem value="item-1">
                             <AccordionTrigger>Análise Detalhada</AccordionTrigger>
-                            <AccordionContent>
-                                {result.environmentalImpactDescription}
+                            <AccordionContent className="whitespace-pre-line">
+                                {detailedDescription}
                                 {result.landUse > 0 && (
                                     <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground rounded-lg bg-secondary p-3">
                                         <Mountain className="w-5 h-5 text-green-600 shrink-0" />
